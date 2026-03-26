@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack – Expenses</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="modal.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<!-- Confirm Delete Dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+        <h3>Delete Expense?</h3>
+        <p>This expense record will be permanently removed.</p>
+        <div class="confirm-btns">
+            <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+            <button class="btn-danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div class="modal-overlay" id="expenseModal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        <h2>Add Expense</h2>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Type *</label>
+                <select id="e-type">
+                    <option value="">Select Type</option>
+                    <option value="equipment">Equipment</option>
+                    <option value="salary">Salary</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="utilities">Utilities</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Amount (₱) *</label>
+                <input type="number" id="e-amount" placeholder="0.00" min="0" step="0.01" oninput="updatePreview()">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Date *</label>
+            <input type="date" id="e-date">
+        </div>
+        <div class="form-group">
+            <label>Notes</label>
+            <textarea id="e-notes" placeholder="Describe the expense…"></textarea>
+        </div>
+
+        <div style="background:#fff8f0;border-radius:0.5rem;padding:0.8rem 1rem;margin-top:0.5rem;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:0.85rem;color:gray;">Amount to Record</span>
+            <strong id="expensePreview" style="color:orange;font-size:1rem;">₱0.00</strong>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+            <button class="btn-submit" id="submitExpBtn" onclick="submitExpense()">Add Expense</button>
+        </div>
+    </div>
+</div>
+
+<button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+<div class="sidebar-overlay" id="overlay"></div>
+<nav class="side-bar" id="sidebar">
+    <div class="upper">
+        <div class="upper-left"><i class="fa-solid fa-dumbbell"></i></div>
+        <div class="upper-right"><h2>JPrime</h2><p>FitTrack</p></div>
+    </div>
+    <hr>
+    <div class="middle">
+        <ul class="middle-list">
+            <li><a href="dashboard.html"><span><i class="fa-solid fa-gauge"></i></span>Dashboard</a></li>
+            <li><a href="members.html"><span><i class="fa-solid fa-user-group"></i></span>Members</a></li>
+            <li><a href="attendance.html"><span><i class="fa-solid fa-table"></i></span>Attendance</a></li>
+            <li><a href="payments.html"><span><i class="fa-brands fa-paypal"></i></span>Payments</a></li>
+            <li><a class="active" href="expenses.html"><span><i class="fa-solid fa-dollar-sign"></i></span>Expenses</a></li>
+            <li><a href="plans.html"><span><i class="fa-solid fa-clipboard-user"></i></span>Plans</a></li>
+            <li><a href="trainers.html"><span><i class="fa-solid fa-dumbbell"></i></span>Trainers</a></li>
+        </ul>
+    </div>
+    <div class="bottom">
+        <div class="bottom-left">
+            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
+            <div class="bottom-admin">
+                <p id="sidebarUser">admin</p><p id="sidebarRole">Admin</p>
+            </div>
+        </div>
+        <a class="bottom-right" href="login.html"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+</nav>
+
+<main class="expenses">
+    <div class="expense-wrapper">
+        <div class="expense-left">
+            <h1>Expenses</h1>
+            <p>Track gym expenses and spending</p>
+        </div>
+        <div class="expense-right">
+            <div class="expense">
+                <p>Total Expenses</p>
+                <h3 id="totalExpenses">₱—</h3>
+            </div>
+            <div class="add-expense">
+                <button onclick="openModal()">
+                    <span><i class="fa-solid fa-plus"></i></span> Add Expense
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="expense-table">
+        <table class="expense-container">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Notes</th>
+                    <th>Actions</th>
+                </tr>
+                <tr><td colspan="5"><hr></td></tr>
+            </thead>
+            <tbody id="expensesBody">
+                <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<script>
+    const user = sessionStorage.getItem('ft_user') || 'admin';
+    const role = sessionStorage.getItem('ft_role') || 'Admin';
+    document.getElementById('sidebarUser').textContent = user;
+    document.getElementById('sidebarRole').textContent = role.charAt(0).toUpperCase()+role.slice(1);
+
+    const hamburger = document.getElementById('hamburger');
+    const sidebar   = document.getElementById('sidebar');
+    const overlay   = document.getElementById('overlay');
+    function toggleSidebar() {
+        hamburger.classList.toggle('open');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        document.getElementById('toastIcon').innerHTML = type==='success'
+            ? '<i class="fa-solid fa-circle-check"></i> '
+            : '<i class="fa-solid fa-circle-xmark"></i> ';
+        document.getElementById('toastMsg').textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(()=>t.classList.remove('show'), 3000);
+    }
+
+    function fmt(n) {
+        return '₱' + Number(n).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+    }
+
+    function updatePreview() {
+        const amt = parseFloat(document.getElementById('e-amount').value) || 0;
+        document.getElementById('expensePreview').textContent = fmt(amt);
+    }
+
+    async function loadExpenses() {
+        const [expenses, totRes] = await Promise.all([
+            fetch('api_expenses.php').then(r=>r.json()),
+            fetch('api_expenses.php?total=1').then(r=>r.json())
+        ]);
+
+        document.getElementById('totalExpenses').textContent = fmt(totRes.total);
+
+        const tbody = document.getElementById('expensesBody');
+        if (!expenses.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><i class="fa-solid fa-file-invoice-dollar"></i><br>No expenses recorded</td></tr>';
+            return;
+        }
+        tbody.innerHTML = expenses.map(e => `
+            <tr>
+                <td style="text-transform:capitalize;">${e.type}</td>
+                <td style="color:orange;font-weight:700;">${fmt(e.amount)}</td>
+                <td>${e.expenseDate}</td>
+                <td>${e.notes || '—'}</td>
+                <td><button onclick="askDelete(${e.expenses_id})" title="Delete"><i class="fa-solid fa-delete-left"></i></button></td>
+            </tr>`).join('');
+    }
+
+    function openModal() {
+        document.getElementById('e-type').value   = '';
+        document.getElementById('e-amount').value = '';
+        document.getElementById('e-notes').value  = '';
+        document.getElementById('e-date').value   = new Date().toISOString().split('T')[0];
+        document.getElementById('expensePreview').textContent = '₱0.00';
+        document.getElementById('expenseModal').classList.add('active');
+    }
+    function closeModal() { document.getElementById('expenseModal').classList.remove('active'); }
+
+    async function submitExpense() {
+        const body = {
+            type:        document.getElementById('e-type').value,
+            amount:      document.getElementById('e-amount').value,
+            expenseDate: document.getElementById('e-date').value,
+            notes:       document.getElementById('e-notes').value.trim(),
+        };
+        if (!body.type)   { showToast('Please select a type.','error'); return; }
+        if (!body.amount || body.amount <= 0) { showToast('Enter a valid amount.','error'); return; }
+        if (!body.expenseDate) { showToast('Date is required.','error'); return; }
+
+        const btn = document.getElementById('submitExpBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+
+        const res  = await fetch('api_expenses.php', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = 'Add Expense';
+
+        if (data.success) {
+            closeModal();
+            showToast('Expense added!');
+            loadExpenses();
+        } else {
+            showToast(data.error || 'Failed to add expense.','error');
+        }
+    }
+
+    let deleteTarget = null;
+    function askDelete(id) {
+        deleteTarget = id;
+        document.getElementById('confirmOverlay').classList.add('active');
+    }
+    function closeConfirm() {
+        deleteTarget = null;
+        document.getElementById('confirmOverlay').classList.remove('active');
+    }
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+        if (!deleteTarget) return;
+        const res  = await fetch(`api_expenses.php?id=${deleteTarget}`, { method: 'DELETE' });
+        const data = await res.json();
+        closeConfirm();
+        if (data.success) { showToast('Expense deleted.'); loadExpenses(); }
+        else showToast(data.error || 'Delete failed.','error');
+    });
+
+    loadExpenses();
+    setInterval(loadExpenses, 20000);
+</script>
+</body>
+</html>

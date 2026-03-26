@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack</title>
+    <link rel="stylesheet" href="login.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .error-msg { color: #e53e3e; font-size: 0.85rem; margin-top: 0.5rem; display: none; }
+        .sign-in:disabled { opacity: 0.6; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <main class="login-page">
+        <div class="right">
+            <i class="fa-solid fa-dumbbell"></i>
+            <h1>JPrime <span>FitTrack</span></h1>
+            <p>Gym Management System — Manage members, track attendance, and streamline operations.</p>
+        </div>
+        <div class="left">
+            <div class="welcome">
+                <h3>Welcome Back</h3>
+                <p>Sign in to your account to continue</p>
+            </div>
+            <div class="form-container">
+                <label for="username">Username</label>
+                <input type="text" name="username" id="username" placeholder="Enter your Username" required>
+                <label for="password">Password</label>
+                <input type="password" name="password" id="password" placeholder="Enter your password" required>
+                <div class="error-msg" id="errMsg"><i class="fa-solid fa-circle-exclamation"></i> <span id="errText"></span></div>
+                <button id="signInBtn" class="sign-in" type="button">Sign In</button>
+            </div>
+            <div class="welcome-footer">
+                <div class="demo"><p>Demo credentials</p></div>
+                <div class="credentials">
+                    <p>Admin: <span>admin / admin123</span></p>
+                    <p>Staff: <span>staff / staff123</span></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const btn = document.getElementById('signInBtn');
+        const errMsg = document.getElementById('errMsg');
+        const errText = document.getElementById('errText');
+
+        async function doLogin() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            if (!username || !password) { showErr('Please enter username and password.'); return; }
+
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+            errMsg.style.display = 'none';
+
+            try {
+                const res = await fetch('api_login.php', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({username, password})
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    sessionStorage.setItem('ft_user', data.username);
+                    sessionStorage.setItem('ft_role', data.role);
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showErr(data.error || 'Invalid credentials');
+                }
+            } catch(e) {
+                // Fallback for demo without PHP server
+                showErr('Could not connect to server. Make sure XAMPP is running.');
+            }
+            btn.disabled = false;
+            btn.textContent = 'Sign In';
+        }
+
+        function showErr(msg) {
+            errText.textContent = msg;
+            errMsg.style.display = 'block';
+        }
+
+        btn.addEventListener('click', doLogin);
+        document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    </script>
+</body>
+</html>

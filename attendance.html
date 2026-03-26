@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack – Attendance</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="modal.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .select-styled {
+            width: 100%;
+            max-width: 24rem;
+            padding: 0.6rem 1rem;
+            border: 1px solid rgba(128,128,128,0.3);
+            border-radius: var(--space-3);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.875rem;
+            color: #121212;
+            cursor: pointer;
+            outline: none;
+        }
+        .select-styled:focus { border-color: var(--primary); }
+        .attendance-log { display: flex; flex-direction: column; gap: 0.75rem; }
+        .person-initial { color: white; font-weight: 700; }
+    </style>
+</head>
+<body>
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+<div class="sidebar-overlay" id="overlay"></div>
+<nav class="side-bar" id="sidebar">
+    <div class="upper">
+        <div class="upper-left"><i class="fa-solid fa-dumbbell"></i></div>
+        <div class="upper-right"><h2>JPrime</h2><p>FitTrack</p></div>
+    </div>
+    <hr>
+    <div class="middle">
+        <ul class="middle-list">
+            <li><a href="dashboard.html"><span><i class="fa-solid fa-gauge"></i></span>Dashboard</a></li>
+            <li><a href="members.html"><span><i class="fa-solid fa-user-group"></i></span>Members</a></li>
+            <li><a class="active" href="attendance.html"><span><i class="fa-solid fa-table"></i></span>Attendance</a></li>
+            <li><a href="payments.html"><span><i class="fa-brands fa-paypal"></i></span>Payments</a></li>
+            <li><a href="expenses.html"><span><i class="fa-solid fa-dollar-sign"></i></span>Expenses</a></li>
+            <li><a href="plans.html"><span><i class="fa-solid fa-clipboard-user"></i></span>Plans</a></li>
+            <li><a href="trainers.html"><span><i class="fa-solid fa-dumbbell"></i></span>Trainers</a></li>
+        </ul>
+    </div>
+    <div class="bottom">
+        <div class="bottom-left">
+            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
+            <div class="bottom-admin">
+                <p id="sidebarUser">admin</p><p id="sidebarRole">Admin</p>
+            </div>
+        </div>
+        <a class="bottom-right" href="login.html"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+</nav>
+
+<main class="attendance">
+    <div class="attendance-wrapper">
+        <div class="attendance-welcome">
+            <h1>Attendance</h1>
+            <p>Record and track daily member check-ins</p>
+        </div>
+
+        <div class="checkin-wrapper">
+            <h3><span><i class="fa-solid fa-calendar-check"></i></span> Quick Check-In</h3>
+            <div class="checkin-select">
+                <select class="select-styled" id="memberSelect">
+                    <option value="">Loading active members…</option>
+                </select>
+                <button class="checkin-right" id="checkinBtn" onclick="doCheckIn()">
+                    <span><i class="fa-solid fa-calendar-check"></i></span> Check In
+                </button>
+            </div>
+        </div>
+
+        <div class="checkin-table">
+            <h3 id="todayTitle">Today's Check-In (<span id="todayCount">0</span>)</h3>
+            <div class="attendance-log" id="attendanceLog">
+                <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const user = sessionStorage.getItem('ft_user') || 'admin';
+    const role = sessionStorage.getItem('ft_role') || 'Admin';
+    document.getElementById('sidebarUser').textContent = user;
+    document.getElementById('sidebarRole').textContent = role.charAt(0).toUpperCase()+role.slice(1);
+
+    const hamburger = document.getElementById('hamburger');
+    const sidebar   = document.getElementById('sidebar');
+    const overlay   = document.getElementById('overlay');
+    function toggleSidebar() {
+        hamburger.classList.toggle('open');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        document.getElementById('toastIcon').innerHTML = type==='success'
+            ? '<i class="fa-solid fa-circle-check"></i> '
+            : '<i class="fa-solid fa-circle-xmark"></i> ';
+        document.getElementById('toastMsg').textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(()=>t.classList.remove('show'), 3000);
+    }
+
+    async function loadActiveMembers() {
+        const res  = await fetch('api_attendance.php?active_members=1');
+        const data = await res.json();
+        const sel  = document.getElementById('memberSelect');
+        if (!data.length) {
+            sel.innerHTML = '<option value="">No active members</option>';
+            return;
+        }
+        sel.innerHTML = '<option value="">Select Active Member…</option>' +
+            data.map(m=>`<option value="${m.member_id}">${m.fullName}</option>`).join('');
+    }
+
+    async function loadTodayAttendance() {
+        const res  = await fetch('api_attendance.php');
+        const data = await res.json();
+        document.getElementById('todayCount').textContent = data.length;
+        const log = document.getElementById('attendanceLog');
+        if (!data.length) {
+            log.innerHTML = '<div class="empty-state"><i class="fa-solid fa-calendar-xmark"></i><br>No check-ins yet today</div>';
+            return;
+        }
+        log.innerHTML = data.map(a => {
+            const initial = a.fullName.charAt(0).toUpperCase();
+            const time    = new Date(a.checkIn).toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
+            return `<div class="checkin-person">
+                <p class="person-initial">${initial}</p>
+                <div class="person-details">
+                    <p>${a.fullName}</p>
+                    <p><span><i class="fa-solid fa-clock"></i></span> ${time}</p>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function doCheckIn() {
+        const memberId = document.getElementById('memberSelect').value;
+        if (!memberId) { showToast('Please select a member.','error'); return; }
+
+        const btn = document.getElementById('checkinBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Checking in…';
+
+        const res  = await fetch('api_attendance.php', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ member_id: memberId })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.innerHTML = '<span><i class="fa-solid fa-calendar-check"></i></span> Check In';
+
+        if (data.success) {
+            showToast('Check-in recorded!');
+            document.getElementById('memberSelect').value = '';
+            loadTodayAttendance();
+        } else if (res.status === 409) {
+            showToast('Member already checked in today.','error');
+        } else {
+            showToast(data.error || 'Check-in failed.','error');
+        }
+    }
+
+    loadActiveMembers();
+    loadTodayAttendance();
+    // Auto-refresh attendance every 15s
+    setInterval(loadTodayAttendance, 15000);
+</script>
+</body>
+</html>

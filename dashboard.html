@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack – Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="modal.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="toast" id="toast"><i class="fa-solid fa-circle-check"></i><span id="toastMsg"></span></div>
+<button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+<div class="sidebar-overlay" id="overlay"></div>
+<nav class="side-bar" id="sidebar">
+    <div class="upper">
+        <div class="upper-left"><i class="fa-solid fa-dumbbell"></i></div>
+        <div class="upper-right"><h2>JPrime</h2><p>FitTrack</p></div>
+    </div>
+    <hr>
+    <div class="middle">
+        <ul class="middle-list">
+            <li><a class="active" href="dashboard.html"><span><i class="fa-solid fa-gauge"></i></span>Dashboard</a></li>
+            <li><a href="members.html"><span><i class="fa-solid fa-user-group"></i></span>Members</a></li>
+            <li><a href="attendance.html"><span><i class="fa-solid fa-table"></i></span>Attendance</a></li>
+            <li><a href="payments.html"><span><i class="fa-brands fa-paypal"></i></span>Payments</a></li>
+            <li><a href="expenses.html"><span><i class="fa-solid fa-dollar-sign"></i></span>Expenses</a></li>
+            <li><a href="plans.html"><span><i class="fa-solid fa-clipboard-user"></i></span>Plans</a></li>
+            <li><a href="trainers.html"><span><i class="fa-solid fa-dumbbell"></i></span>Trainers</a></li>
+        </ul>
+    </div>
+    <div class="bottom">
+        <div class="bottom-left">
+            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
+            <div class="bottom-admin">
+                <p id="sidebarUser">admin</p>
+                <p id="sidebarRole">Admin</p>
+            </div>
+        </div>
+        <a class="bottom-right" href="login.html" id="logoutBtn"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+</nav>
+
+<main class="dashboard-content">
+    <div class="dashboard-upper">
+        <div class="dashboard-welcome">
+            <h1>Welcome back, <span id="welcomeUser">admin</span></h1>
+            <p>Here's what's happening at JPrime Fitness Gym today.</p>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="cards">
+                <div><i class="fa-solid fa-user-group"></i></div>
+                <p>Total Members</p>
+                <h1 id="stat-total">—</h1>
+            </div>
+            <div class="cards">
+                <div><i class="fa-solid fa-user-check"></i></div>
+                <p>Active Members</p>
+                <h1 id="stat-active">—</h1>
+            </div>
+            <div class="cards">
+                <div><i class="fa-solid fa-user-xmark"></i></div>
+                <p>Expired</p>
+                <h1 id="stat-expired">—</h1>
+            </div>
+            <div class="cards">
+                <div><i class="fa-solid fa-calendar-check"></i></div>
+                <p>Today's Check-In</p>
+                <h1 id="stat-checkin">—</h1>
+            </div>
+            <div class="cards">
+                <div><i class="fa-solid fa-money-bill-trend-up"></i></div>
+                <p>Total Income</p>
+                <h1 id="stat-income">—</h1>
+            </div>
+            <div class="cards">
+                <div><i class="fa-solid fa-receipt"></i></div>
+                <p>Total Expenses</p>
+                <h1 id="stat-expenses">—</h1>
+            </div>
+            <div class="cards">
+                <div><i class="fa-solid fa-coins"></i></div>
+                <p>Net Profit</p>
+                <h1 id="stat-profit">—</h1>
+            </div>
+            <div class="cards">
+                <div><i class="fa-solid fa-dumbbell"></i></div>
+                <p>Active Trainers</p>
+                <h1 id="stat-trainers">—</h1>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-card">
+                <h3>Income vs Expenses <span style="font-size:0.8rem;color:gray;">(Current Year)</span></h3>
+                <canvas id="incomeChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Plan Distribution</h3>
+                <canvas id="planChart"></canvas>
+            </div>
+        </div>
+
+        <div class="payments-container">
+            <h3>Recent Payments</h3>
+            <table class="table-container" id="recentTable">
+                <thead>
+                    <tr>
+                        <th>Member</th>
+                        <th>Plan</th>
+                        <th>Amount</th>
+                        <th>Mode</th>
+                        <th>Date</th>
+                    </tr>
+                    <tr><td colspan="5"><hr></td></tr>
+                </thead>
+                <tbody id="recentBody">
+                    <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+    // Sidebar user
+    const user = sessionStorage.getItem('ft_user') || 'admin';
+    const role = sessionStorage.getItem('ft_role') || 'Admin';
+    document.getElementById('welcomeUser').textContent = user;
+    document.getElementById('sidebarUser').textContent = user;
+    document.getElementById('sidebarRole').textContent = role.charAt(0).toUpperCase()+role.slice(1);
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        sessionStorage.clear();
+    });
+
+    // Hamburger
+    const hamburger = document.getElementById('hamburger');
+    const sidebar   = document.getElementById('sidebar');
+    const overlay   = document.getElementById('overlay');
+    function toggleSidebar() {
+        hamburger.classList.toggle('open');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    // Charts
+    let barChart, donutChart;
+
+    function fmt(n) {
+        return '₱' + Number(n).toLocaleString('en-PH', {minimumFractionDigits:0, maximumFractionDigits:2});
+    }
+
+    async function loadDashboard() {
+        try {
+            const res  = await fetch('api_dashboard.php');
+            const data = await res.json();
+            const s    = data.stats;
+
+            document.getElementById('stat-total').textContent    = s.total;
+            document.getElementById('stat-active').textContent   = s.active;
+            document.getElementById('stat-expired').textContent  = s.expired;
+            document.getElementById('stat-checkin').textContent  = s.todayCI;
+            document.getElementById('stat-income').textContent   = fmt(s.income);
+            document.getElementById('stat-expenses').textContent = fmt(s.expenses);
+            const profit = parseFloat(s.profit);
+            const profitEl = document.getElementById('stat-profit');
+            profitEl.textContent = (profit < 0 ? '-' : '') + fmt(Math.abs(profit));
+            profitEl.style.color = profit >= 0 ? '#278727' : '#e53e3e';
+            document.getElementById('stat-trainers').textContent = s.trainers;
+
+            // Bar chart
+            const labels   = data.monthly.map(m => m.month);
+            const incomes  = data.monthly.map(m => m.income);
+            const expenses = data.monthly.map(m => m.expenses);
+
+            if (barChart) barChart.destroy();
+            barChart = new Chart(document.getElementById('incomeChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Income',   data: incomes,  backgroundColor: '#ffa500' },
+                        { label: 'Expenses', data: expenses, backgroundColor: '#bfc5cf' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { callback: v => '₱'+v.toLocaleString() } }
+                    }
+                }
+            });
+
+            // Donut chart
+            const planLabels = data.planDist.map(p => p.name);
+            const planData   = data.planDist.map(p => p.cnt);
+            const planColors = ['#ffa500','#22c55e','#1d7ed6','#a855f7','#f43f5e','#14b8a6'];
+
+            if (donutChart) donutChart.destroy();
+            donutChart = new Chart(document.getElementById('planChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: planLabels,
+                    datasets: [{ data: planData, backgroundColor: planColors }]
+                },
+                options: { cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Recent payments
+            const tbody = document.getElementById('recentBody');
+            if (!data.recentPayments.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><i class="fa-solid fa-receipt"></i>No payments yet</td></tr>';
+            } else {
+                tbody.innerHTML = data.recentPayments.map(p => `
+                    <tr>
+                        <td>${p.fullName}</td>
+                        <td>${p.planName}</td>
+                        <td style="color:#278727;font-weight:700;">${fmt(p.amount)}</td>
+                        <td>${p.paymentMode}</td>
+                        <td>${p.paymentDate}</td>
+                    </tr>`).join('');
+            }
+        } catch(e) {
+            console.error(e);
+        }
+    }
+
+    loadDashboard();
+    // Refresh every 30 seconds
+    setInterval(loadDashboard, 30000);
+</script>
+</body>
+</html>

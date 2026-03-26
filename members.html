@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack – Members</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="modal.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<!-- Confirm Delete Dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+        <h3>Delete Member?</h3>
+        <p>This will permanently remove the member and all related data.</p>
+        <div class="confirm-btns">
+            <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+            <button class="btn-danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add / Edit Member Modal -->
+<div class="modal-overlay" id="memberModal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        <h2 id="modalTitle">Add Member</h2>
+        <input type="hidden" id="editMemberId">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" id="f-fullName" placeholder="e.g. Juan Dela Cruz">
+            </div>
+            <div class="form-group">
+                <label>Gender *</label>
+                <select id="f-gender">
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Date of Birth</label>
+                <input type="date" id="f-dob">
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="text" id="f-phone" placeholder="09XXXXXXXXX">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="f-email" placeholder="juan@email.com">
+        </div>
+        <div class="form-group">
+            <label>Address</label>
+            <textarea id="f-address" placeholder="Street, City, Province"></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Plan *</label>
+                <select id="f-plan">
+                    <option value="">Select Plan</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Trainer</label>
+                <select id="f-trainer">
+                    <option value="">No Trainer</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Start Date *</label>
+                <input type="date" id="f-joinDate">
+            </div>
+            <div class="form-group" id="statusGroup" style="display:none;">
+                <label>Status</label>
+                <select id="f-status">
+                    <option value="active">Active</option>
+                    <option value="expired">Expired</option>
+                    <option value="frozen">Frozen</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+            <button class="btn-submit" id="submitMemberBtn" onclick="submitMember()">Add Member</button>
+        </div>
+    </div>
+</div>
+
+<button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+<div class="sidebar-overlay" id="overlay"></div>
+<nav class="side-bar" id="sidebar">
+    <div class="upper">
+        <div class="upper-left"><i class="fa-solid fa-dumbbell"></i></div>
+        <div class="upper-right"><h2>JPrime</h2><p>FitTrack</p></div>
+    </div>
+    <hr>
+    <div class="middle">
+        <ul class="middle-list">
+            <li><a href="dashboard.html"><span><i class="fa-solid fa-gauge"></i></span>Dashboard</a></li>
+            <li><a class="active" href="members.html"><span><i class="fa-solid fa-user-group"></i></span>Members</a></li>
+            <li><a href="attendance.html"><span><i class="fa-solid fa-table"></i></span>Attendance</a></li>
+            <li><a href="payments.html"><span><i class="fa-brands fa-paypal"></i></span>Payments</a></li>
+            <li><a href="expenses.html"><span><i class="fa-solid fa-dollar-sign"></i></span>Expenses</a></li>
+            <li><a href="plans.html"><span><i class="fa-solid fa-clipboard-user"></i></span>Plans</a></li>
+            <li><a href="trainers.html"><span><i class="fa-solid fa-dumbbell"></i></span>Trainers</a></li>
+        </ul>
+    </div>
+    <div class="bottom">
+        <div class="bottom-left">
+            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
+            <div class="bottom-admin">
+                <p id="sidebarUser">admin</p><p id="sidebarRole">Admin</p>
+            </div>
+        </div>
+        <a class="bottom-right" href="login.html"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+</nav>
+
+<main class="members-dashboard">
+    <div class="members-intro">
+        <div class="members-left">
+            <h1>Members</h1>
+            <p>Manage gym members and their memberships</p>
+        </div>
+        <div class="members-right">
+            <button onclick="openAddModal()">
+                <span><i class="fa-solid fa-plus"></i></span> Add Member
+            </button>
+        </div>
+    </div>
+
+    <div class="members-search">
+        <div class="search-members">
+            <span><i class="fa-solid fa-magnifying-glass"></i></span>
+            <input type="search" id="searchInput" placeholder="Search Members..." oninput="loadMembers()">
+        </div>
+        <select id="statusFilter" class="status-filter-select" onchange="loadMembers()"
+            style="padding:0.6rem 0.8rem;border:1px solid rgba(128,128,128,0.3);border-radius:var(--space-3);font-family:'Poppins',sans-serif;font-size:0.875rem;cursor:pointer;outline:none;">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="expired">Expired</option>
+            <option value="frozen">Frozen</option>
+        </select>
+    </div>
+
+    <div class="members-table">
+        <table class="members-table-container">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Contact</th>
+                    <th>Plan</th>
+                    <th>Trainer</th>
+                    <th>Expiry</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                <tr><td colspan="7"><hr></td></tr>
+            </thead>
+            <tbody id="membersBody">
+                <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<script>
+    const user = sessionStorage.getItem('ft_user') || 'admin';
+    const role = sessionStorage.getItem('ft_role') || 'Admin';
+    document.getElementById('sidebarUser').textContent = user;
+    document.getElementById('sidebarRole').textContent = role.charAt(0).toUpperCase()+role.slice(1);
+
+    // Hamburger
+    const hamburger = document.getElementById('hamburger');
+    const sidebar   = document.getElementById('sidebar');
+    const overlay   = document.getElementById('overlay');
+    function toggleSidebar() {
+        hamburger.classList.toggle('open');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    // Toast
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        document.getElementById('toastIcon').innerHTML = type === 'success'
+            ? '<i class="fa-solid fa-circle-check"></i> '
+            : '<i class="fa-solid fa-circle-xmark"></i> ';
+        document.getElementById('toastMsg').textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    let plans = [], trainers = [], deleteTarget = null;
+
+    // Load plans and trainers for dropdowns
+    async function loadDropdowns() {
+        const [pr, tr] = await Promise.all([
+            fetch('api_plans.php').then(r=>r.json()),
+            fetch('api_trainers.php').then(r=>r.json())
+        ]);
+        plans = pr; trainers = tr;
+
+        const ps = document.getElementById('f-plan');
+        ps.innerHTML = '<option value="">Select Plan</option>' +
+            plans.map(p=>`<option value="${p.plan_id}">${p.name} (${p.durationMonths}mo – ₱${Number(p.price).toLocaleString()})</option>`).join('');
+
+        const ts = document.getElementById('f-trainer');
+        ts.innerHTML = '<option value="">No Trainer</option>' +
+            trainers.map(t=>`<option value="${t.trainer_id}">${t.fullName}${t.specialization?' – '+t.specialization:''}</option>`).join('');
+    }
+
+    async function loadMembers() {
+        const search = document.getElementById('searchInput').value;
+        const status = document.getElementById('statusFilter').value;
+        let url = `api_members.php?search=${encodeURIComponent(search)}&status=${status}`;
+        const res  = await fetch(url);
+        const rows = await res.json();
+        const tbody = document.getElementById('membersBody');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-users-slash"></i><br>No members found</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(m => {
+            const badge = `<span class="badge badge-${m.status}">${m.status}</span>`;
+            return `<tr>
+                <td><div>${m.fullName}</div><div>${m.gender||''}</div></td>
+                <td><div>${m.email||'—'}</div><div>${m.phone||'—'}</div></td>
+                <td>${m.planName||'—'}</td>
+                <td>${m.trainerNames||'—'}</td>
+                <td>${m.expiryDate}</td>
+                <td>${badge}</td>
+                <td>
+                    <div class="actions-wrapper">
+                        <button onclick="openEditModal(${m.member_id})" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="askDelete(${m.member_id})" title="Delete"><i class="fa-solid fa-delete-left"></i></button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function openAddModal() {
+        document.getElementById('modalTitle').textContent = 'Add Member';
+        document.getElementById('submitMemberBtn').textContent = 'Add Member';
+        document.getElementById('editMemberId').value = '';
+        document.getElementById('statusGroup').style.display = 'none';
+        clearForm();
+        document.getElementById('f-joinDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('memberModal').classList.add('active');
+    }
+
+    async function openEditModal(id) {
+        const res  = await fetch(`api_members.php?search=&status=all`);
+        const rows = await res.json();
+        const m    = rows.find(r => r.member_id == id);
+        if (!m) return;
+
+        document.getElementById('modalTitle').textContent = 'Edit Member';
+        document.getElementById('submitMemberBtn').textContent = 'Save Changes';
+        document.getElementById('editMemberId').value = id;
+        document.getElementById('statusGroup').style.display = 'block';
+        document.getElementById('f-fullName').value  = m.fullName || '';
+        document.getElementById('f-gender').value    = m.gender || '';
+        document.getElementById('f-dob').value       = m.dob || '';
+        document.getElementById('f-phone').value     = m.phone || '';
+        document.getElementById('f-email').value     = m.email || '';
+        document.getElementById('f-address').value   = m.address || '';
+        document.getElementById('f-plan').value      = m.plan_id || '';
+        document.getElementById('f-joinDate').value  = m.joinDate || '';
+        document.getElementById('f-status').value    = m.status || 'active';
+
+        // Set trainer
+        const taRes = await fetch(`api_members.php?search=${encodeURIComponent(m.fullName)}&status=all`);
+        document.getElementById('f-trainer').value = ''; // default
+
+        document.getElementById('memberModal').classList.add('active');
+    }
+
+    function clearForm() {
+        ['f-fullName','f-gender','f-dob','f-phone','f-email','f-address','f-plan','f-trainer','f-joinDate','f-status'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+    }
+    function closeModal() { document.getElementById('memberModal').classList.remove('active'); }
+
+    async function submitMember() {
+        const id = document.getElementById('editMemberId').value;
+        const body = {
+            fullName:  document.getElementById('f-fullName').value.trim(),
+            gender:    document.getElementById('f-gender').value,
+            dob:       document.getElementById('f-dob').value,
+            phone:     document.getElementById('f-phone').value.trim(),
+            email:     document.getElementById('f-email').value.trim(),
+            address:   document.getElementById('f-address').value.trim(),
+            plan_id:   document.getElementById('f-plan').value,
+            trainer_id:document.getElementById('f-trainer').value,
+            joinDate:  document.getElementById('f-joinDate').value,
+            status:    document.getElementById('f-status').value || 'active',
+        };
+        if (!body.fullName) { showToast('Full name is required.','error'); return; }
+        if (!body.plan_id)  { showToast('Please select a plan.','error'); return; }
+        if (!body.joinDate) { showToast('Start date is required.','error'); return; }
+
+        const btn = document.getElementById('submitMemberBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+
+        const method = id ? 'PUT' : 'POST';
+        if (id) body.member_id = id;
+
+        const res  = await fetch('api_members.php', { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+
+        btn.disabled = false;
+        btn.textContent = id ? 'Save Changes' : 'Add Member';
+
+        if (data.success) {
+            closeModal();
+            showToast(id ? 'Member updated!' : 'Member added!');
+            loadMembers();
+        } else {
+            showToast(data.error || 'Something went wrong.','error');
+        }
+    }
+
+    function askDelete(id) {
+        deleteTarget = id;
+        document.getElementById('confirmOverlay').classList.add('active');
+    }
+    function closeConfirm() {
+        deleteTarget = null;
+        document.getElementById('confirmOverlay').classList.remove('active');
+    }
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+        if (!deleteTarget) return;
+        const res  = await fetch(`api_members.php?id=${deleteTarget}`, { method: 'DELETE' });
+        const data = await res.json();
+        closeConfirm();
+        if (data.success) { showToast('Member deleted.'); loadMembers(); }
+        else showToast(data.error || 'Delete failed.','error');
+    });
+
+    // Init
+    loadDropdowns().then(() => loadMembers());
+</script>
+</body>
+</html>

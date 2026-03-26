@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack – Payments</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="modal.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<!-- Record Payment Modal -->
+<div class="modal-overlay" id="paymentModal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        <h2>Record Payment</h2>
+
+        <div class="form-group">
+            <label>Member *</label>
+            <select id="p-member">
+                <option value="">Select Member</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Plan *</label>
+            <select id="p-plan" onchange="autoFillAmount()">
+                <option value="">Select Plan</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Amount (₱) *</label>
+                <input type="number" id="p-amount" placeholder="0.00" min="0" step="0.01" oninput="updateTotal()">
+            </div>
+            <div class="form-group">
+                <label>Payment Mode *</label>
+                <select id="p-mode">
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                    <option value="UPI">UPI / GCash</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Payment Date *</label>
+                <input type="date" id="p-date">
+            </div>
+            <div class="form-group">
+                <label>Remarks</label>
+                <input type="text" id="p-remarks" placeholder="e.g. Monthly renewal">
+            </div>
+        </div>
+
+        <!-- Live total preview inside modal -->
+        <div style="background:#f9f9f9;border-radius:0.5rem;padding:0.8rem 1rem;margin-top:0.5rem;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:0.85rem;color:gray;">Amount to Record</span>
+            <strong id="modalAmtPreview" style="color:#278727;font-size:1rem;">₱0.00</strong>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+            <button class="btn-submit" id="submitPayBtn" onclick="submitPayment()">Record Payment</button>
+        </div>
+    </div>
+</div>
+
+<button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+<div class="sidebar-overlay" id="overlay"></div>
+<nav class="side-bar" id="sidebar">
+    <div class="upper">
+        <div class="upper-left"><i class="fa-solid fa-dumbbell"></i></div>
+        <div class="upper-right"><h2>JPrime</h2><p>FitTrack</p></div>
+    </div>
+    <hr>
+    <div class="middle">
+        <ul class="middle-list">
+            <li><a href="dashboard.html"><span><i class="fa-solid fa-gauge"></i></span>Dashboard</a></li>
+            <li><a href="members.html"><span><i class="fa-solid fa-user-group"></i></span>Members</a></li>
+            <li><a href="attendance.html"><span><i class="fa-solid fa-table"></i></span>Attendance</a></li>
+            <li><a class="active" href="payments.html"><span><i class="fa-brands fa-paypal"></i></span>Payments</a></li>
+            <li><a href="expenses.html"><span><i class="fa-solid fa-dollar-sign"></i></span>Expenses</a></li>
+            <li><a href="plans.html"><span><i class="fa-solid fa-clipboard-user"></i></span>Plans</a></li>
+            <li><a href="trainers.html"><span><i class="fa-solid fa-dumbbell"></i></span>Trainers</a></li>
+        </ul>
+    </div>
+    <div class="bottom">
+        <div class="bottom-left">
+            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
+            <div class="bottom-admin">
+                <p id="sidebarUser">admin</p><p id="sidebarRole">Admin</p>
+            </div>
+        </div>
+        <a class="bottom-right" href="login.html"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+</nav>
+
+<main class="payments">
+    <div class="payments-wrapper">
+        <div class="payments-left">
+            <h1>Payments</h1>
+            <p>Track membership payments</p>
+        </div>
+        <div class="payments-right">
+            <div class="income">
+                <p>Total Income</p>
+                <h3 id="totalIncome">₱—</h3>
+            </div>
+            <div class="record">
+                <button onclick="openModal()">
+                    <span><i class="fa-solid fa-plus"></i></span> Record Payment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="pay-table">
+        <table class="paytable-container">
+            <thead>
+                <tr>
+                    <th>Member</th>
+                    <th>Plan</th>
+                    <th>Amount</th>
+                    <th>Mode</th>
+                    <th>Date</th>
+                    <th>Remarks</th>
+                </tr>
+                <tr><td colspan="6"><hr></td></tr>
+            </thead>
+            <tbody id="paymentsBody">
+                <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<script>
+    const user = sessionStorage.getItem('ft_user') || 'admin';
+    const role = sessionStorage.getItem('ft_role') || 'Admin';
+    document.getElementById('sidebarUser').textContent = user;
+    document.getElementById('sidebarRole').textContent = role.charAt(0).toUpperCase()+role.slice(1);
+
+    const hamburger = document.getElementById('hamburger');
+    const sidebar   = document.getElementById('sidebar');
+    const overlay   = document.getElementById('overlay');
+    function toggleSidebar() {
+        hamburger.classList.toggle('open');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        document.getElementById('toastIcon').innerHTML = type==='success'
+            ? '<i class="fa-solid fa-circle-check"></i> '
+            : '<i class="fa-solid fa-circle-xmark"></i> ';
+        document.getElementById('toastMsg').textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(()=>t.classList.remove('show'), 3000);
+    }
+
+    function fmt(n) {
+        return '₱' + Number(n).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+    }
+
+    let planPrices = {};
+
+    async function loadDropdowns() {
+        const [members, plans] = await Promise.all([
+            fetch('api_members.php?search=&status=active').then(r=>r.json()),
+            fetch('api_plans.php').then(r=>r.json())
+        ]);
+
+        const ms = document.getElementById('p-member');
+        ms.innerHTML = '<option value="">Select Member</option>' +
+            members.map(m=>`<option value="${m.member_id}">${m.fullName}</option>`).join('');
+
+        planPrices = {};
+        const ps = document.getElementById('p-plan');
+        ps.innerHTML = '<option value="">Select Plan</option>' +
+            plans.map(p => {
+                planPrices[p.plan_id] = p.price;
+                return `<option value="${p.plan_id}">${p.name} – ₱${Number(p.price).toLocaleString()}</option>`;
+            }).join('');
+    }
+
+    function autoFillAmount() {
+        const planId = document.getElementById('p-plan').value;
+        if (planId && planPrices[planId]) {
+            document.getElementById('p-amount').value = planPrices[planId];
+        }
+        updateTotal();
+    }
+
+    function updateTotal() {
+        const amt = parseFloat(document.getElementById('p-amount').value) || 0;
+        document.getElementById('modalAmtPreview').textContent = fmt(amt);
+    }
+
+    async function loadPayments() {
+        const [payments, totRes] = await Promise.all([
+            fetch('api_payments.php').then(r=>r.json()),
+            fetch('api_payments.php?total=1').then(r=>r.json())
+        ]);
+
+        document.getElementById('totalIncome').textContent = fmt(totRes.total);
+
+        const tbody = document.getElementById('paymentsBody');
+        if (!payments.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-receipt"></i><br>No payments recorded</td></tr>';
+            return;
+        }
+        tbody.innerHTML = payments.map(p => `
+            <tr>
+                <td>${p.fullName}</td>
+                <td>${p.planName}</td>
+                <td style="color:#278727;font-weight:700;">${fmt(p.amount)}</td>
+                <td>${p.paymentMode}</td>
+                <td>${p.paymentDate}</td>
+                <td>${p.remarks || '—'}</td>
+            </tr>`).join('');
+    }
+
+    function openModal() {
+        document.getElementById('p-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('p-amount').value = '';
+        document.getElementById('p-remarks').value = '';
+        document.getElementById('p-member').value = '';
+        document.getElementById('p-plan').value = '';
+        document.getElementById('modalAmtPreview').textContent = '₱0.00';
+        document.getElementById('paymentModal').classList.add('active');
+    }
+    function closeModal() { document.getElementById('paymentModal').classList.remove('active'); }
+
+    async function submitPayment() {
+        const body = {
+            member_id:   document.getElementById('p-member').value,
+            plan_id:     document.getElementById('p-plan').value,
+            amount:      document.getElementById('p-amount').value,
+            paymentMode: document.getElementById('p-mode').value,
+            paymentDate: document.getElementById('p-date').value,
+            remarks:     document.getElementById('p-remarks').value.trim(),
+        };
+        if (!body.member_id) { showToast('Please select a member.','error'); return; }
+        if (!body.plan_id)   { showToast('Please select a plan.','error');   return; }
+        if (!body.amount || body.amount <= 0) { showToast('Enter a valid amount.','error'); return; }
+        if (!body.paymentDate) { showToast('Payment date is required.','error'); return; }
+
+        const btn = document.getElementById('submitPayBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+
+        const res  = await fetch('api_payments.php', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = 'Record Payment';
+
+        if (data.success) {
+            closeModal();
+            showToast('Payment recorded!');
+            loadPayments();
+        } else {
+            showToast(data.error || 'Failed to record payment.','error');
+        }
+    }
+
+    loadDropdowns();
+    loadPayments();
+    // Auto-refresh every 20 seconds
+    setInterval(loadPayments, 20000);
+</script>
+</body>
+</html>

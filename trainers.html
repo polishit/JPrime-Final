@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack – Trainers</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="modal.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .card-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 0.25rem;
+        }
+        .btn-del-sm {
+            background: none;
+            border: none;
+            color: #ef4444;
+            font-size: 0.85rem;
+            cursor: pointer;
+            padding: 0.3rem 0.5rem;
+            border-radius: 0.3rem;
+            transition: 0.2s;
+        }
+        .btn-del-sm:hover { background: #fee2e2; }
+    </style>
+</head>
+<body>
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<!-- Confirm Delete -->
+<div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+        <h3>Remove Trainer?</h3>
+        <p>The trainer will be deactivated and unassigned from members.</p>
+        <div class="confirm-btns">
+            <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+            <button class="btn-danger" id="confirmDeleteBtn">Remove</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Trainer Modal -->
+<div class="modal-overlay" id="trainerModal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        <h2>Add Trainer</h2>
+
+        <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" id="t-name" placeholder="e.g. Marcus Rivera">
+        </div>
+        <div class="form-group">
+            <label>Phone</label>
+            <input type="text" id="t-phone" placeholder="09XXXXXXXXX">
+        </div>
+        <div class="form-group">
+            <label>Specialization</label>
+            <input type="text" id="t-spec" placeholder="e.g. Strength Training, Yoga, Cardio…">
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+            <button class="btn-submit" id="submitTrainerBtn" onclick="submitTrainer()">Add Trainer</button>
+        </div>
+    </div>
+</div>
+
+<button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+<div class="sidebar-overlay" id="overlay"></div>
+<nav class="side-bar" id="sidebar">
+    <div class="upper">
+        <div class="upper-left"><i class="fa-solid fa-dumbbell"></i></div>
+        <div class="upper-right"><h2>JPrime</h2><p>FitTrack</p></div>
+    </div>
+    <hr>
+    <div class="middle">
+        <ul class="middle-list">
+            <li><a href="dashboard.html"><span><i class="fa-solid fa-gauge"></i></span>Dashboard</a></li>
+            <li><a href="members.html"><span><i class="fa-solid fa-user-group"></i></span>Members</a></li>
+            <li><a href="attendance.html"><span><i class="fa-solid fa-table"></i></span>Attendance</a></li>
+            <li><a href="payments.html"><span><i class="fa-brands fa-paypal"></i></span>Payments</a></li>
+            <li><a href="expenses.html"><span><i class="fa-solid fa-dollar-sign"></i></span>Expenses</a></li>
+            <li><a href="plans.html"><span><i class="fa-solid fa-clipboard-user"></i></span>Plans</a></li>
+            <li><a class="active" href="trainers.html"><span><i class="fa-solid fa-dumbbell"></i></span>Trainers</a></li>
+        </ul>
+    </div>
+    <div class="bottom">
+        <div class="bottom-left">
+            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
+            <div class="bottom-admin">
+                <p id="sidebarUser">admin</p><p id="sidebarRole">Admin</p>
+            </div>
+        </div>
+        <a class="bottom-right" href="login.html"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+</nav>
+
+<main class="trainers">
+    <div class="trainers-top">
+        <div class="trainers-left">
+            <h1>Trainers</h1>
+            <p>Manage fitness trainers and assignments</p>
+        </div>
+        <div class="trainers-right">
+            <button onclick="openModal()">
+                <span><i class="fa-solid fa-plus"></i></span> Add Trainer
+            </button>
+        </div>
+    </div>
+
+    <div class="trainers-bottom">
+        <div class="trainers-grid" id="trainersGrid">
+            <div class="empty-state" style="grid-column:1/-1;">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const user = sessionStorage.getItem('ft_user') || 'admin';
+    const role = sessionStorage.getItem('ft_role') || 'Admin';
+    document.getElementById('sidebarUser').textContent = user;
+    document.getElementById('sidebarRole').textContent = role.charAt(0).toUpperCase()+role.slice(1);
+
+    const hamburger = document.getElementById('hamburger');
+    const sidebar   = document.getElementById('sidebar');
+    const overlay   = document.getElementById('overlay');
+    function toggleSidebar() {
+        hamburger.classList.toggle('open');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        document.getElementById('toastIcon').innerHTML = type==='success'
+            ? '<i class="fa-solid fa-circle-check"></i> '
+            : '<i class="fa-solid fa-circle-xmark"></i> ';
+        document.getElementById('toastMsg').textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(()=>t.classList.remove('show'), 3000);
+    }
+
+    async function loadTrainers() {
+        const trainers = await fetch('api_trainers.php').then(r=>r.json());
+        const grid = document.getElementById('trainersGrid');
+        if (!trainers.length) {
+            grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><i class="fa-solid fa-dumbbell"></i><br>No trainers yet. Add one!</div>';
+            return;
+        }
+        grid.innerHTML = trainers.map(t => `
+            <div class="trainers-cards">
+                <div class="trainers-status">
+                    <i class="fa-solid fa-dumbbell"></i>
+                    <p style="color:var(--third);">active</p>
+                </div>
+                <h3>${t.fullName}</h3>
+                <p class="training">${t.specialization || 'General Training'}</p>
+                <p class="phone"><span><i class="fa-solid fa-phone"></i></span> ${t.phone || 'N/A'}</p>
+                <p class="member"><span><i class="fa-solid fa-user-group"></i></span> ${t.memberCount} member${t.memberCount != 1 ? 's' : ''} assigned</p>
+                <div class="card-actions">
+                    <button class="btn-del-sm" onclick="askDelete(${t.trainer_id})" title="Remove trainer">
+                        <i class="fa-solid fa-trash"></i> Remove
+                    </button>
+                </div>
+            </div>`).join('');
+    }
+
+    function openModal() {
+        document.getElementById('t-name').value  = '';
+        document.getElementById('t-phone').value = '';
+        document.getElementById('t-spec').value  = '';
+        document.getElementById('trainerModal').classList.add('active');
+    }
+    function closeModal() { document.getElementById('trainerModal').classList.remove('active'); }
+
+    async function submitTrainer() {
+        const body = {
+            fullName:       document.getElementById('t-name').value.trim(),
+            phone:          document.getElementById('t-phone').value.trim(),
+            specialization: document.getElementById('t-spec').value.trim(),
+        };
+        if (!body.fullName) { showToast('Name is required.','error'); return; }
+
+        const btn = document.getElementById('submitTrainerBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+
+        const res  = await fetch('api_trainers.php', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = 'Add Trainer';
+
+        if (data.success) {
+            closeModal();
+            showToast('Trainer added!');
+            loadTrainers();
+        } else {
+            showToast(data.error || 'Failed to add trainer.','error');
+        }
+    }
+
+    let deleteTarget = null;
+    function askDelete(id) {
+        deleteTarget = id;
+        document.getElementById('confirmOverlay').classList.add('active');
+    }
+    function closeConfirm() {
+        deleteTarget = null;
+        document.getElementById('confirmOverlay').classList.remove('active');
+    }
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+        if (!deleteTarget) return;
+        const res  = await fetch(`api_trainers.php?id=${deleteTarget}`, { method: 'DELETE' });
+        const data = await res.json();
+        closeConfirm();
+        if (data.success) { showToast('Trainer removed.'); loadTrainers(); }
+        else showToast(data.error || 'Delete failed.','error');
+    });
+
+    loadTrainers();
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPrime FitTrack – Plans</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="modal.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .plans-cards .card-price {
+            font-size: var(--font-2xl);
+            font-weight: 700;
+            color: #121212;
+        }
+        .plans-cards .card-duration {
+            font-size: var(--font-sm);
+            color: gray;
+        }
+        .plans-cards .card-desc {
+            font-size: var(--font-sm);
+            color: gray;
+            flex: 1;
+        }
+        .plans-cards .card-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 0.25rem;
+        }
+        .btn-del-sm {
+            background: none;
+            border: none;
+            color: #ef4444;
+            font-size: 0.85rem;
+            cursor: pointer;
+            padding: 0.3rem 0.5rem;
+            border-radius: 0.3rem;
+            transition: 0.2s;
+        }
+        .btn-del-sm:hover { background: #fee2e2; }
+    </style>
+</head>
+<body>
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<!-- Confirm Delete -->
+<div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+        <h3>Remove Plan?</h3>
+        <p>This plan will be deactivated. Members already on it won't be affected.</p>
+        <div class="confirm-btns">
+            <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+            <button class="btn-danger" id="confirmDeleteBtn">Remove</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Plan Modal -->
+<div class="modal-overlay" id="planModal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        <h2>Add Plan</h2>
+
+        <div class="form-group">
+            <label>Plan Name *</label>
+            <input type="text" id="pl-name" placeholder="e.g. Monthly Basic">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Duration (months) *</label>
+                <input type="number" id="pl-duration" placeholder="1" min="1" step="1">
+            </div>
+            <div class="form-group">
+                <label>Price (₱) *</label>
+                <input type="number" id="pl-price" placeholder="0.00" min="0" step="0.01">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Description</label>
+            <textarea id="pl-desc" placeholder="Brief description of this plan…"></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+            <button class="btn-submit" id="submitPlanBtn" onclick="submitPlan()">Add Plan</button>
+        </div>
+    </div>
+</div>
+
+<button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+<div class="sidebar-overlay" id="overlay"></div>
+<nav class="side-bar" id="sidebar">
+    <div class="upper">
+        <div class="upper-left"><i class="fa-solid fa-dumbbell"></i></div>
+        <div class="upper-right"><h2>JPrime</h2><p>FitTrack</p></div>
+    </div>
+    <hr>
+    <div class="middle">
+        <ul class="middle-list">
+            <li><a href="dashboard.html"><span><i class="fa-solid fa-gauge"></i></span>Dashboard</a></li>
+            <li><a href="members.html"><span><i class="fa-solid fa-user-group"></i></span>Members</a></li>
+            <li><a href="attendance.html"><span><i class="fa-solid fa-table"></i></span>Attendance</a></li>
+            <li><a href="payments.html"><span><i class="fa-brands fa-paypal"></i></span>Payments</a></li>
+            <li><a href="expenses.html"><span><i class="fa-solid fa-dollar-sign"></i></span>Expenses</a></li>
+            <li><a class="active" href="plans.html"><span><i class="fa-solid fa-clipboard-user"></i></span>Plans</a></li>
+            <li><a href="trainers.html"><span><i class="fa-solid fa-dumbbell"></i></span>Trainers</a></li>
+        </ul>
+    </div>
+    <div class="bottom">
+        <div class="bottom-left">
+            <div class="bottom-icon"><i class="fa-regular fa-user"></i></div>
+            <div class="bottom-admin">
+                <p id="sidebarUser">admin</p><p id="sidebarRole">Admin</p>
+            </div>
+        </div>
+        <a class="bottom-right" href="login.html"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+</nav>
+
+<main class="plans">
+    <div class="plans-top">
+        <div class="plans-left">
+            <h1>Membership Plans</h1>
+            <p>Manage pricing and plan options</p>
+        </div>
+        <div class="plans-right">
+            <button onclick="openModal()">
+                <span><i class="fa-solid fa-plus"></i></span> Add Plan
+            </button>
+        </div>
+    </div>
+
+    <div class="plans-bottom">
+        <div class="grid-wrapper" id="plansGrid">
+            <div class="empty-state" style="grid-column:1/-1;">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading…
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const user = sessionStorage.getItem('ft_user') || 'admin';
+    const role = sessionStorage.getItem('ft_role') || 'Admin';
+    document.getElementById('sidebarUser').textContent = user;
+    document.getElementById('sidebarRole').textContent = role.charAt(0).toUpperCase()+role.slice(1);
+
+    const hamburger = document.getElementById('hamburger');
+    const sidebar   = document.getElementById('sidebar');
+    const overlay   = document.getElementById('overlay');
+    function toggleSidebar() {
+        hamburger.classList.toggle('open');
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    hamburger.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', toggleSidebar);
+
+    function showToast(msg, type='success') {
+        const t = document.getElementById('toast');
+        document.getElementById('toastIcon').innerHTML = type==='success'
+            ? '<i class="fa-solid fa-circle-check"></i> '
+            : '<i class="fa-solid fa-circle-xmark"></i> ';
+        document.getElementById('toastMsg').textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(()=>t.classList.remove('show'), 3000);
+    }
+
+    async function loadPlans() {
+        const plans = await fetch('api_plans.php').then(r=>r.json());
+        const grid  = document.getElementById('plansGrid');
+        if (!plans.length) {
+            grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><i class="fa-solid fa-clipboard-list"></i><br>No plans yet. Add one!</div>';
+            return;
+        }
+        grid.innerHTML = plans.map(p => `
+            <div class="plans-cards">
+                <div><i class="fa-solid fa-clock"></i></div>
+                <h3>${p.name}</h3>
+                <div class="card-price">₱${Number(p.price).toLocaleString('en-PH',{minimumFractionDigits:2})}</div>
+                <div class="card-duration">${p.durationMonths} month${p.durationMonths>1?'s':''}</div>
+                <p class="card-desc">${p.description || 'No description'}</p>
+                <div class="member-count">
+                    <span><i class="fa-solid fa-user-group"></i></span>
+                    ${p.memberCount} member${p.memberCount != 1 ? 's' : ''}
+                </div>
+                <div class="card-actions">
+                    <button class="btn-del-sm" onclick="askDelete(${p.plan_id})" title="Remove plan">
+                        <i class="fa-solid fa-trash"></i> Remove
+                    </button>
+                </div>
+            </div>`).join('');
+    }
+
+    function openModal() {
+        document.getElementById('pl-name').value     = '';
+        document.getElementById('pl-duration').value = '';
+        document.getElementById('pl-price').value    = '';
+        document.getElementById('pl-desc').value     = '';
+        document.getElementById('planModal').classList.add('active');
+    }
+    function closeModal() { document.getElementById('planModal').classList.remove('active'); }
+
+    async function submitPlan() {
+        const body = {
+            name:           document.getElementById('pl-name').value.trim(),
+            durationMonths: parseInt(document.getElementById('pl-duration').value),
+            price:          parseFloat(document.getElementById('pl-price').value),
+            description:    document.getElementById('pl-desc').value.trim(),
+        };
+        if (!body.name)                         { showToast('Plan name is required.','error'); return; }
+        if (!body.durationMonths || body.durationMonths < 1) { showToast('Duration must be at least 1 month.','error'); return; }
+        if (isNaN(body.price) || body.price < 0){ showToast('Enter a valid price.','error'); return; }
+
+        const btn = document.getElementById('submitPlanBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+
+        const res  = await fetch('api_plans.php', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = 'Add Plan';
+
+        if (data.success) {
+            closeModal();
+            showToast('Plan added!');
+            loadPlans();
+        } else {
+            showToast(data.error || 'Failed to add plan.','error');
+        }
+    }
+
+    let deleteTarget = null;
+    function askDelete(id) {
+        deleteTarget = id;
+        document.getElementById('confirmOverlay').classList.add('active');
+    }
+    function closeConfirm() {
+        deleteTarget = null;
+        document.getElementById('confirmOverlay').classList.remove('active');
+    }
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+        if (!deleteTarget) return;
+        const res  = await fetch(`api_plans.php?id=${deleteTarget}`, { method: 'DELETE' });
+        const data = await res.json();
+        closeConfirm();
+        if (data.success) { showToast('Plan removed.'); loadPlans(); }
+        else showToast(data.error || 'Delete failed.','error');
+    });
+
+    loadPlans();
+</script>
+</body>
+</html>
