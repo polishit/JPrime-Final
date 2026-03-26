@@ -260,5 +260,17 @@
     loadExpenses();
     setInterval(loadExpenses, 20000);
 </script>
+<nav class="mobile-bottom-nav">
+  <a href="dashboard.html" id="bnav-dashboard"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+  <a href="members.html" id="bnav-members"><i class="fa-solid fa-user-group"></i><span>Members</span></a>
+  <a href="attendance.html" id="bnav-attendance"><i class="fa-solid fa-table"></i><span>Check-in</span></a>
+  <a href="payments.html" id="bnav-payments"><i class="fa-brands fa-paypal"></i><span>Payments</span></a>
+  <a href="plans.html" id="bnav-plans"><i class="fa-solid fa-clipboard-user"></i><span>Plans</span></a>
+  <a href="trainers.html" id="bnav-trainers"><i class="fa-solid fa-dumbbell"></i><span>Trainers</span></a>
+</nav>
+<script>
+  var bnavEl = document.getElementById("bnav-payments");
+  if (bnavEl) bnavEl.classList.add("active");
+</script>
 </body>
 </html>
